@@ -37,26 +37,31 @@ const convertToPdfItems = [
     title: 'JPG to PDF',
     href: '/jpg-to-pdf',
     icon: <JpgToPdfImageIcon className="w-8 h-5 shrink-0" />,
+    description: 'Turn your images into a single PDF.',
   },
   {
     title: 'WORD to PDF',
     href: '/word-to-pdf',
     icon: <WordToPdfImageIcon />,
+    description: 'Convert Word documents to PDF.',
   },
   {
     title: 'POWERPOINT to PDF',
     href: '/powerpoint-to-pdf',
     icon: <PowerpointToPdfIcon />,
+    description: 'Save your presentation slides as PDF.',
   },
   {
     title: 'EXCEL to PDF',
     href: '/excel-to-pdf',
     icon: <ExcelToPdfIcon />,
+    description: 'Convert spreadsheets into a shareable PDF.',
   },
   {
     title: 'HTML to PDF',
     href: '/html-to-pdf',
     icon: <HtmlToPdfIcon />,
+    description: 'Turn HTML files and web pages into PDF.',
   },
 ];
 
@@ -65,26 +70,31 @@ const convertFromPdfItems = [
     title: 'PDF to JPG',
     href: '/pdf-to-jpg',
     icon: <PdfToJpgIcon />,
+    description: 'Export PDF pages as image files.',
   },
   {
     title: 'PDF to WORD',
     href: '/pdf-to-word',
     icon: <PdfToWordIcon />,
+    description: 'Convert PDF content into an editable Word file.',
   },
   {
     title: 'PDF to POWERPOINT',
     href: '/pdf-to-powerpoint',
     icon: <PdfToPowerpointIcon />,
+    description: 'Turn PDF pages into presentation slides.',
   },
   {
     title: 'PDF to EXCEL',
     href: '/pdf-to-excel',
     icon: <PdfToExcelIcon />,
+    description: 'Extract tables from PDF into Excel.',
   },
   {
     title: 'PDF to PDF/A',
     href: '#',
     icon: <PdfToPdfAIcon />,
+    description: 'Prepare PDFs for long-term archiving.',
   },
 ];
 
@@ -163,27 +173,31 @@ export function NavigationMenuDemo() {
         <NavigationMenuItem>
           <NavigationMenuTrigger>Convert to</NavigationMenuTrigger>
           <NavigationMenuContent className="md:left-1/2 md:-translate-x-1/2">
-            <div className="relative grid w-[min(calc(100vw-2rem),530px)] grid-cols-2 gap-4 sm:gap-10 px-4 sm:px-6 py-4.5 bg-popover rounded-2xl shadow-[0_15px_45px_rgba(0,0,0,0.12)]">
+            <div className="relative grid w-[min(calc(100vw-2rem),630px)] grid-cols-2 gap-4 sm:gap-7 px-4 sm:px-5 py-5 bg-popover rounded-2xl shadow-[0_15px_45px_rgba(0,0,0,0.12)]">
               {/* Pointer notch aligned directly under Convert to */}
               <div className="absolute -top-1 left-1/2 -translate-x-1/2 size-2.5 rotate-45 bg-popover" />
 
               {/* Column 1: CONVERT TO PDF */}
               <div className="flex flex-col">
-                <h4 className="text-[10.5px] font-bold tracking-wider text-muted-foreground uppercase mb-2.5 px-1.5">
+                <h4 className="text-[10.5px] font-bold tracking-wider text-muted-foreground uppercase mb-3 px-1.5">
                   CONVERT TO PDF
                 </h4>
-                <ul className="flex flex-col gap-0.5">
+                <ul className="flex flex-col gap-1">
                   {convertToPdfItems.map((item) => (
                     <li key={item.title}>
                       <NavigationMenuLink asChild>
                         <Link
                           href={item.href}
-                          style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}
-                          className="flex flex-row items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-accent/60 dark:hover:bg-white/10 transition-colors group cursor-pointer"
+                          className="flex min-h-14 flex-row items-start gap-3 rounded-xl px-2.5 py-2 hover:bg-accent/60 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                         >
-                          {item.icon}
-                          <span className="text-[13px] font-bold tracking-tight text-foreground/90 group-hover:text-primary dark:group-hover:text-white transition-colors whitespace-nowrap">
-                            {item.title}
+                          <span className="mt-0.5 flex h-8 w-9 shrink-0 items-center justify-center">{item.icon}</span>
+                          <span className="flex min-w-0 flex-col gap-1">
+                            <span className="text-[13px] font-bold tracking-tight text-foreground/90 group-hover:text-primary dark:group-hover:text-white transition-colors">
+                              {item.title}
+                            </span>
+                            <span className="text-[11px] leading-snug text-muted-foreground">
+                              {item.description}
+                            </span>
                           </span>
                         </Link>
                       </NavigationMenuLink>
@@ -194,21 +208,25 @@ export function NavigationMenuDemo() {
 
               {/* Column 2: CONVERT FROM PDF */}
               <div className="flex flex-col">
-                <h4 className="text-[10.5px] font-bold tracking-wider text-muted-foreground uppercase mb-2.5 px-1.5">
+                <h4 className="text-[10.5px] font-bold tracking-wider text-muted-foreground uppercase mb-3 px-1.5">
                   CONVERT FROM PDF
                 </h4>
-                <ul className="flex flex-col gap-0.5">
+                <ul className="flex flex-col gap-1">
                   {convertFromPdfItems.map((item) => (
                     <li key={item.title}>
                       <NavigationMenuLink asChild>
                         <Link
                           href={item.href}
-                          style={{ display: 'flex', flexDirection: 'row', alignItems: 'center' }}
-                          className="flex flex-row items-center gap-3 px-2 py-1.5 rounded-lg hover:bg-accent/60 dark:hover:bg-white/10 transition-colors group cursor-pointer"
+                          className="flex min-h-14 flex-row items-start gap-3 rounded-xl px-2.5 py-2 hover:bg-accent/60 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                         >
-                          {item.icon}
-                          <span className="text-[13px] font-bold tracking-tight text-foreground/90 group-hover:text-primary dark:group-hover:text-white transition-colors whitespace-nowrap">
-                            {item.title}
+                          <span className="mt-0.5 flex h-8 w-9 shrink-0 items-center justify-center">{item.icon}</span>
+                          <span className="flex min-w-0 flex-col gap-1">
+                            <span className="text-[13px] font-bold tracking-tight text-foreground/90 group-hover:text-primary dark:group-hover:text-white transition-colors">
+                              {item.title}
+                            </span>
+                            <span className="text-[11px] leading-snug text-muted-foreground">
+                              {item.description}
+                            </span>
                           </span>
                         </Link>
                       </NavigationMenuLink>
