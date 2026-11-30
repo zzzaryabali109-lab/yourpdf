@@ -276,7 +276,7 @@ export function NavigationMenuDemo() {
           <NavigationMenuTrigger>Creator</NavigationMenuTrigger>
           <NavigationMenuContent>
             <ul className="grid w-[min(calc(100vw-2rem),280px)] gap-1 p-3">
-              <ListItem href="/creator" title="Create Ebook" icon={<Image src="/create-ebook-badge.png" alt="" width={1254} height={1254} className="size-4 shrink-0 object-contain" />}>
+              <ListItem href="/creator" title="Create Ebook" icon={<Image src="/create-ebook-sticker-badge.webp" alt="" width={512} height={512} unoptimized className="size-4 shrink-0 object-contain" />}>
                 Open the Ebook Creator Studio.
               </ListItem>
             </ul>

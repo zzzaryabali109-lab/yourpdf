@@ -169,10 +169,10 @@ export default function FileSharePage() {
                   icon={
                     <div className="flex items-center justify-center text-foreground mb-1 bg-transparent">
                       <Image
-                        src="/file-sharing-network-icon.png"
+                        src="/file-sharing-network-icon.webp"
                         alt=""
-                        width={1244}
-                        height={1238}
+                        width={512}
+                        height={512}
                         unoptimized
                         className="size-[76px] shrink-0 object-contain"
                       />

@@ -95,7 +95,7 @@ const mobileSections: MobileDropdownSection[] = [
     title: "Creator",
     icon: <BookOpen className="size-5 shrink-0" />,
     items: [
-      { title: "Create Ebook", href: "/creator", icon: <Image src="/create-ebook-badge.png" alt="" width={1254} height={1254} className="size-4 shrink-0 object-contain" /> },
+      { title: "Create Ebook", href: "/creator", icon: <Image src="/create-ebook-sticker-badge.webp" alt="" width={512} height={512} unoptimized className="size-4 shrink-0 object-contain" /> },
     ],
   },
 ];
@@ -107,7 +107,8 @@ function YourPdfLogo({ className }: { className: string }) {
       alt=""
       width={2096}
       height={533}
-      unoptimized
+      sizes="(max-width: 640px) 170px, (max-width: 1024px) 165px, 220px"
+      quality={95}
       className={`object-contain ${className}`}
     />
   );
@@ -262,10 +263,10 @@ export function SiteHeader() {
                   <div className="flex items-center gap-3 min-w-0">
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-neutral-50 dark:bg-neutral-900">
                       <Image
-                        src="/file-sharing-network-icon.png"
+                        src="/file-sharing-network-icon.webp"
                         alt=""
-                        width={1244}
-                        height={1238}
+                        width={512}
+                        height={512}
                         unoptimized
                         className="size-5.5 object-contain"
                       />

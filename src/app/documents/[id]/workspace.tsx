@@ -76,6 +76,7 @@ type PdfTextRun = {
   key: string;
   pageNumber: number;
   fontName: string;
+  sourceFontName?: string;
   text: string;
   left: number;
   top: number;
@@ -356,93 +357,6 @@ function extractDataUrlFromCanvas(
   }
 }
 
-async function paintMarkupCanvas(context: CanvasRenderingContext2D, markup: PdfMarkup, transform: PdfTransform, scale: number) {
-  if (!markup.rect) return;
-  const box = pdfRectToScreen(markup.rect, transform, scale);
-  context.save();
-  if (markup.kind === "highlight") {
-    context.globalAlpha = 0.36;
-    context.fillStyle = "#ffe45c";
-    context.fillRect(box.left, box.top, box.width, box.height);
-  } else if (markup.kind === "redact") {
-    context.fillStyle = "#080808";
-    context.fillRect(box.left, box.top, box.width, box.height);
-  } else if (markup.kind === "erase") {
-    context.fillStyle = "#ffffff";
-    context.fillRect(box.left, box.top, box.width, box.height);
-  } else if (markup.kind === "shape") {
-    context.strokeStyle = "#315fe8";
-    context.lineWidth = Math.max(1, 1.5 * scale);
-    if (markup.shape === "circle") {
-      context.beginPath();
-      context.ellipse(box.left + box.width / 2, box.top + box.height / 2, box.width / 2, box.height / 2, 0, 0, Math.PI * 2);
-      context.stroke();
-    } else if (markup.shape === "line" || markup.shape === "arrow") {
-      const start = markup.points?.[0] ? pdfPointToScreen(markup.points[0], transform, scale) : { x: box.left, y: box.top };
-      const end = markup.points?.[1] ? pdfPointToScreen(markup.points[1], transform, scale) : { x: box.left + box.width, y: box.top + box.height };
-      context.beginPath();
-      context.moveTo(start.x, start.y);
-      context.lineTo(end.x, end.y);
-      context.stroke();
-      if (markup.shape === "arrow") {
-        const angle = Math.atan2(end.y - start.y, end.x - start.x);
-        const head = 9 * scale;
-        context.beginPath();
-        context.moveTo(end.x, end.y);
-        context.lineTo(end.x - head * Math.cos(angle - Math.PI / 6), end.y - head * Math.sin(angle - Math.PI / 6));
-        context.moveTo(end.x, end.y);
-        context.lineTo(end.x - head * Math.cos(angle + Math.PI / 6), end.y - head * Math.sin(angle + Math.PI / 6));
-        context.stroke();
-      }
-    } else context.strokeRect(box.left, box.top, box.width, box.height);
-  } else if ((markup.kind === "image" || markup.kind === "signature") && markup.dataUrl) {
-    if (markup.originalRect) {
-      const origBox = pdfRectToScreen(markup.originalRect, transform, scale);
-      context.fillStyle = "#fff";
-      context.fillRect(origBox.left, origBox.top, origBox.width, origBox.height);
-    } else if (markup.kind === "image") {
-      context.fillStyle = "#fff";
-      context.fillRect(box.left, box.top, box.width, box.height);
-    }
-    const image = await decodeImage(markup.dataUrl);
-    context.drawImage(image, box.left, box.top, box.width, box.height);
-  } else if (markup.kind === "watermark" || markup.isWatermark) {
-    context.save();
-    context.globalAlpha = markup.opacity ?? 0.25;
-    const cx = box.left + box.width / 2;
-    const cy = box.top + box.height / 2;
-    context.translate(cx, cy);
-    context.rotate(((markup.rotation ?? -45) * Math.PI) / 180);
-    if (markup.text) {
-      const fontSize = Math.max(12, Math.min(box.height * 0.55, (box.width / Math.max(1, markup.text.length * 0.7))));
-      context.font = `800 ${fontSize}px system-ui, -apple-system, sans-serif`;
-      context.fillStyle = markup.color ?? "#64748b";
-      context.textAlign = "center";
-      context.textBaseline = "middle";
-      context.fillText(markup.text.toUpperCase(), 0, 0);
-    } else if (markup.dataUrl) {
-      try {
-        const image = await decodeImage(markup.dataUrl);
-        context.drawImage(image, -box.width / 2, -box.height / 2, box.width, box.height);
-      } catch { }
-    }
-    context.restore();
-  } else if (markup.kind === "text" || markup.kind === "comment") {
-    if (markup.kind === "comment") {
-      context.fillStyle = "#fff5c9";
-      context.strokeStyle = "#e3c65b";
-      context.lineWidth = 1;
-      context.fillRect(box.left, box.top, box.width, box.height);
-      context.strokeRect(box.left, box.top, box.width, box.height);
-    }
-    context.fillStyle = "#20242a";
-    context.font = `${Math.max(9, Math.min(14, box.height * 0.35)) * scale}px Arial, sans-serif`;
-    context.textBaseline = "top";
-    const fontHeight = Math.max(9, Math.min(14, box.height * 0.35)) * scale;
-    (markup.text ?? "").split("\n").forEach((line, index) => context.fillText(line, box.left + 5, box.top + 5 + index * fontHeight * 1.25, Math.max(1, box.width - 10)));
-  }
-  context.restore();
-}
 
 function formatSize(size: number) {
   return size >= 1024 * 1024
@@ -1020,6 +934,7 @@ export default function Workspace({ documentId }: { documentId: string }) {
             key: `page-${pageNumber}-text-${index}`,
             pageNumber,
             fontName: item.fontName,
+            sourceFontName: pdfFont?.name ?? font?.fontFamily,
             text: item.str,
             left,
             top,
@@ -2120,77 +2035,52 @@ export default function Workspace({ documentId }: { documentId: string }) {
   };
 
   const buildEditedPdfBytes = async (currentEdits: PdfTextEdit[]): Promise<{ bytes: Uint8Array; usedFallbackFont: boolean; isFlattened: boolean }> => {
-    const [{ PDFDocument, StandardFonts, rgb, degrees }, fontkitModule, response] = await Promise.all([
+    const [{ PDFDocument, StandardFonts, rgb, degrees }] = await Promise.all([
       import("pdf-lib"),
-      import("@pdf-lib/fontkit"),
-      fetch(fileUrl, { cache: "no-store" }),
     ]);
-    if (!response.ok) throw new Error("The original PDF could not be loaded for export.");
-    const sourceBytes = new Uint8Array(await response.arrayBuffer());
-
-    // Rasterize the edited copy when a destructive erase/redaction is present.
-    // This removes the covered source text and pixels rather than hiding them under a rectangle.
-    const destructiveMarkup = documentMarkups.some((markup) => markup.kind === "redact" || markup.kind === "erase");
-    if (destructiveMarkup) {
-      const pdfjs = await import("pdfjs-dist");
-      pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-      const sourceTask = pdfjs.getDocument({ data: sourceBytes });
-      const sourcePdf = await sourceTask.promise;
-      const flattenedPdf = await PDFDocument.create();
-      for (let index = 1; index <= sourcePdf.numPages; index += 1) {
-        const sourcePage = await sourcePdf.getPage(index);
-        const baseViewport = sourcePage.getViewport({ scale: 1 });
-        const scale = 2;
-        const viewport = sourcePage.getViewport({ scale });
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.ceil(viewport.width);
-        canvas.height = Math.ceil(viewport.height);
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("The redacted PDF could not be rendered for secure export.");
-        await sourcePage.render({ canvas, canvasContext: context, viewport }).promise;
-        const transform = [...baseViewport.transform] as PdfTransform;
-        for (const edit of currentEdits.filter((entry) => entry.pageNumber === index)) {
-          const box = pdfRectToScreen(edit.rect, transform, scale);
-          if (edit.value) {
-            context.font = `${Math.max(8, edit.fontSize * scale)}px ${edit.fontFamily}`;
-            const textMetrics = context.measureText(edit.value);
-            const boxWidth = Math.max(box.width, textMetrics.width + 8);
-            context.fillStyle = edit.backgroundColor ?? "#fff";
-            context.fillRect(box.left, box.top, boxWidth, box.height);
-            context.fillStyle = edit.textColor ?? "#15181c";
-            context.textBaseline = "middle";
-            context.fillText(edit.value, box.left + 2, box.top + box.height / 2);
-          } else {
-            context.fillStyle = edit.backgroundColor ?? "#fff";
-            context.fillRect(box.left, box.top, box.width, box.height);
-          }
+    let sourceBytes: Uint8Array;
+    let usedFallbackFont = false;
+    const destructiveMarkup = documentMarkups.filter((markup) => markup.kind === "redact" || markup.kind === "erase");
+    if (currentEdits.length > 0 || destructiveMarkup.length > 0) {
+      const response = await fetch(`/api/documents/${encodeURIComponent(documentId)}/edit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ sourceMode: viewMode, edits: currentEdits.map((edit) => ({
+          pageNumber: edit.pageNumber,
+          rect: edit.rect,
+          value: edit.value,
+          sourceFontName: edit.sourceFontName,
+          fontFamily: edit.fontFamily,
+          fontSize: edit.fontSize,
+          fontWeight: edit.fontWeight,
+          fontItalic: edit.fontItalic,
+          rotation: edit.rotation,
+          textColor: edit.textColor,
+          backgroundColor: edit.backgroundColor,
+          manual: edit.manual,
+        })), redactions: destructiveMarkup.map((markup) => ({
+          pageNumber: markup.pageNumber,
+          rect: markup.rect,
+          fillColor: markup.kind === "redact" ? "#080808" : "#ffffff",
+        })) }),
+      });
+      if (!response.ok) {
+        let message = "The PDF text edits could not be saved directly into the document.";
+        try {
+          const body = await response.json() as { error?: string };
+          if (body.error) message = body.error;
+        } catch {
+          // Keep the clear default message when the server response is not JSON.
         }
-        for (const markup of documentMarkups.filter((entry) => entry.pageNumber === index)) await paintMarkupCanvas(context, markup, transform, scale);
-        const pagePng = new Uint8Array(await (await fetch(canvas.toDataURL("image/png"))).arrayBuffer());
-        const image = await flattenedPdf.embedPng(pagePng);
-        const page = flattenedPdf.addPage([baseViewport.width, baseViewport.height]);
-        page.drawImage(image, { x: 0, y: 0, width: baseViewport.width, height: baseViewport.height });
-        canvas.width = 0;
-        canvas.height = 0;
+        throw new Error(message);
       }
-      await sourceTask.destroy();
-      for (const pageSize of addedBlankPages) {
-        if (pageSize.imageUrl) {
-          try {
-            const imgBytes = new Uint8Array(await (await fetch(pageSize.imageUrl)).arrayBuffer());
-            const isJpg = pageSize.imageUrl.startsWith("data:image/jpeg") || pageSize.imageUrl.startsWith("data:image/jpg");
-            const image = isJpg ? await flattenedPdf.embedJpg(imgBytes) : await flattenedPdf.embedPng(imgBytes).catch(async () => await flattenedPdf.embedJpg(imgBytes));
-            const page = flattenedPdf.addPage([pageSize.width, pageSize.height]);
-            page.drawImage(image, { x: 0, y: 0, width: pageSize.width, height: pageSize.height });
-          } catch {
-            flattenedPdf.addPage([pageSize.width, pageSize.height]);
-          }
-        } else {
-          flattenedPdf.addPage([pageSize.width, pageSize.height]);
-        }
-      }
-      const flattenedBytes = await flattenedPdf.save();
-      return { bytes: flattenedBytes, usedFallbackFont: false, isFlattened: true };
+      sourceBytes = new Uint8Array(await response.arrayBuffer());
+      usedFallbackFont = response.headers.get("x-yourpdf-fallback-font") === "true";
+    } else {
+      const response = await fetch(fileUrl, { cache: "no-store" });
+      if (!response.ok) throw new Error("The original PDF could not be loaded for export.");
+      sourceBytes = new Uint8Array(await response.arrayBuffer());
     }
 
     const pdf = await PDFDocument.load(sourceBytes);
@@ -2223,65 +2113,6 @@ export default function Workspace({ documentId }: { documentId: string }) {
         }
       }
       pdf.addPage([pageSize.width, pageSize.height]);
-    }
-    pdf.registerFontkit(fontkitModule.default);
-    const fontCache = new Map<string, Awaited<ReturnType<typeof pdf.embedFont>>>();
-    let usedFallbackFont = false;
-    for (const edit of currentEdits) {
-      const page = pdf.getPage(edit.pageNumber - 1);
-      if (!page) continue;
-      const { x, y, width, height } = edit.rect;
-      const backgroundRgb = parseHexColor(edit.backgroundColor) ?? [1, 1, 1];
-      const textRgb = parseHexColor(edit.textColor) ?? [0.08, 0.09, 0.11];
-      if (!edit.value) {
-        page.drawRectangle({ x, y, width, height, color: rgb(...backgroundRgb) });
-        continue;
-      }
-      const cacheKey = edit.fontName || `${edit.fontFamily}-${edit.fontWeight}-${edit.fontItalic}`;
-      let font = fontCache.get(cacheKey);
-      if (!font) {
-        let embeddedFontData: Uint8Array | undefined;
-        if (edit.fontName && pdfDocument) {
-          const sourcePage = await pdfDocument.getPage(edit.pageNumber);
-          await sourcePage.getOperatorList();
-          embeddedFontData = getPdfFontBytes(await getPdfJsFont(sourcePage, edit.fontName));
-        }
-        if (embeddedFontData?.length) {
-          try {
-            font = await pdf.embedFont(embeddedFontData, { subset: true });
-          } catch {
-            usedFallbackFont = true;
-          }
-        }
-        if (!font) {
-          if (edit.fontName) usedFallbackFont = true;
-          const family = edit.fontFamily.toLocaleLowerCase();
-          const bold = edit.fontWeight >= 600;
-          const italic = edit.fontItalic;
-          const isCourier = /courier|mono|typewriter|consolas/.test(family);
-          const isTimes = !isCourier && !/sans/.test(family) && /times|cambria|georgia|serif/.test(family);
-          const standardFont = isCourier
-            ? (bold ? (italic ? StandardFonts.CourierBoldOblique : StandardFonts.CourierBold) : (italic ? StandardFonts.CourierOblique : StandardFonts.Courier))
-            : isTimes
-              ? (bold ? (italic ? StandardFonts.TimesRomanBoldItalic : StandardFonts.TimesRomanBold) : (italic ? StandardFonts.TimesRomanItalic : StandardFonts.TimesRoman))
-              : (bold ? (italic ? StandardFonts.HelveticaBoldOblique : StandardFonts.HelveticaBold) : (italic ? StandardFonts.HelveticaOblique : StandardFonts.Helvetica));
-          font = await pdf.embedFont(standardFont);
-          if (embeddedFontData?.length) usedFallbackFont = true;
-        }
-        fontCache.set(cacheKey, font);
-      }
-      const fontSize = Math.max(6, edit.fontSize);
-      const textWidth = font.widthOfTextAtSize(edit.value, fontSize);
-      const rectWidth = Math.max(width, textWidth + 4);
-      page.drawRectangle({ x, y, width: rectWidth, height, color: rgb(...backgroundRgb) });
-      page.drawText(edit.value, {
-        x: x + 1,
-        y: y + Math.max(0.5, (height - fontSize) / 2),
-        size: fontSize,
-        font,
-        color: rgb(...textRgb),
-        rotate: degrees(-edit.rotation * 180 / Math.PI),
-      });
     }
     const annotationFont = await pdf.embedFont(StandardFonts.Helvetica);
     const annotationFontBold = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -2456,9 +2287,10 @@ export default function Workspace({ documentId }: { documentId: string }) {
       if (result.isFlattened) {
         setEditNotice("Edited PDF downloaded. Erase/redaction is permanently applied to the exported copy; pages are flattened to prevent covered source text from being recovered. The uploaded original is unchanged.");
       } else {
+        const textEditNote = currentEdits.length > 0 ? " Replaced text is written into the PDF page content and stays selectable." : "";
         setEditNotice(result.usedFallbackFont
-          ? `Edited PDF downloaded.${pageNote} A close standard font was used where the source font could not be embedded. The original is unchanged.`
-          : `Edited PDF downloaded.${pageNote} Your original file is unchanged.`);
+          ? `Edited PDF downloaded.${pageNote}${textEditNote} A close standard font was used where the source font could not be embedded. The original is unchanged.`
+          : `Edited PDF downloaded.${pageNote}${textEditNote} Your original file is unchanged.`);
       }
     } catch (reason) {
       setEditNotice(reason instanceof Error ? reason.message : "The edited PDF could not be exported.");

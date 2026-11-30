@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   serverExternalPackages: ["pdfjs-dist", "@adobe/pdfservices-node-sdk"],
+  images: { qualities: [75, 95] },
   output: "standalone",
   async headers() {
     const securityHeaders = [

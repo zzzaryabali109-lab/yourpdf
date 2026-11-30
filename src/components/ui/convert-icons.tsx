@@ -4,10 +4,11 @@ import Image from 'next/image';
 export function MergePdfImageIcon({ className = 'w-4 h-4 shrink-0' }: { className?: string }) {
   return (
     <Image
-      src="/merge-pdf-icon.png"
+      src="/merge-pdf-icon.webp"
       alt=""
-      width={1254}
-      height={1254}
+      width={512}
+      height={512}
+      unoptimized
       className={className}
     />
   );
@@ -16,10 +17,11 @@ export function MergePdfImageIcon({ className = 'w-4 h-4 shrink-0' }: { classNam
 export function CompressPdfImageIcon({ className = 'w-4 h-4 shrink-0 object-contain' }: { className?: string }) {
   return (
     <Image
-      src="/compress-pdf-icon.png"
+      src="/compress-pdf-icon.webp"
       alt=""
-      width={1254}
-      height={1254}
+      width={512}
+      height={512}
+      unoptimized
       className={className}
     />
   );
@@ -28,10 +30,10 @@ export function CompressPdfImageIcon({ className = 'w-4 h-4 shrink-0 object-cont
 export function SplitPdfImageIcon({ className = 'w-4 h-4 shrink-0 object-contain' }: { className?: string }) {
   return (
     <Image
-      src="/split-pdf-icon.png"
+      src="/split-pdf-icon.webp"
       alt=""
-      width={1254}
-      height={1254}
+      width={512}
+      height={512}
       unoptimized
       className={className}
     />
@@ -41,10 +43,11 @@ export function SplitPdfImageIcon({ className = 'w-4 h-4 shrink-0 object-contain
 export function OcrPdfImageIcon({ className = 'w-4 h-4 shrink-0 object-contain' }: { className?: string }) {
   return (
     <Image
-      src="/ocr-pdf-icon.png"
+      src="/ocr-pdf-icon.webp"
       alt=""
-      width={1254}
-      height={1254}
+      width={512}
+      height={512}
+      unoptimized
       className={className}
     />
   );
@@ -75,10 +78,11 @@ export function WordToPdfImageIcon({ className = 'w-8 h-5 shrink-0' }: { classNa
 export function PdfDocumentImageIcon({ className = 'w-4 h-4 shrink-0 object-contain' }: { className?: string }) {
   return (
     <Image
-      src="/pdf-document-icon.png"
+      src="/pdf-document-icon.webp"
       alt=""
-      width={1254}
-      height={1254}
+      width={512}
+      height={512}
+      unoptimized
       className={className}
     />
   );
@@ -132,6 +136,7 @@ function PowerpointToPdfImage({ className }: { className: string }) {
       width={1200}
       height={541}
       sizes="112px"
+      unoptimized
       className={`object-contain ${className}`}
     />
   );
@@ -149,6 +154,7 @@ function ExcelToPdfImage({ className }: { className: string }) {
       width={1200}
       height={542}
       sizes="112px"
+      unoptimized
       className={`object-contain ${className}`}
     />
   );
@@ -166,6 +172,7 @@ function HtmlToPdfImage({ className }: { className: string }) {
       width={1200}
       height={541}
       sizes="112px"
+      unoptimized
       className={`object-contain ${className}`}
     />
   );
@@ -183,6 +190,7 @@ function PdfToJpgImage({ className }: { className: string }) {
       width={1200}
       height={544}
       sizes="112px"
+      unoptimized
       className={`object-contain ${className}`}
     />
   );
