@@ -485,14 +485,14 @@ export function CreatorEditor({ projectId }: { projectId: string }) {
     const next = Math.max(0, Math.min(project.pages.length - 1, current + delta)); setActivePageId(project.pages[next].id);
   };
 
-  if (!project) return <main className={styles.loadingScreen}>{loadingError ? <div><BookOpen size={24} /><strong>{loadingError}</strong><button onClick={() => router.push("/creator")}>Back to Creator</button></div> : <span>Opening your ebook…</span>}</main>;
+  if (!project) return <main className={styles.loadingScreen}>{loadingError ? <div><BookOpen size={24} /><strong>{loadingError}</strong><button onClick={() => router.replace("/creator")}>Back to Creator</button></div> : <span>Opening your ebook…</span>}</main>;
   const totalSelectedPages = pageSelection.length;
   const uploadAssetCount = uploadFiles.length;
 
   return (
     <main className={styles.editor}>
       <header className={styles.topbar}>
-        <Button variant="secondary" size="sm" className={styles.backButton} onClick={() => router.push("/creator")} aria-label="Back to Creator"><ArrowLeft size={16} /><span>Creator</span></Button>
+        <Button variant="secondary" size="sm" className={styles.backButton} onClick={() => router.replace("/creator")} aria-label="Back to Creator"><ArrowLeft size={16} /><span>Creator</span></Button>
         <input className={styles.titleInput} aria-label="Ebook title" value={project.title} maxLength={100} onChange={(event) => renameProject(event.target.value)} />
         <span className={`${styles.saveStatus} ${saveState === "error" ? styles.saveError : ""}`}><span className={styles.saveDot}>{saveState === "saving" ? "·" : saveState === "error" ? "!" : <Check size={11} />}</span>{saveState === "saving" ? "Saving…" : saveState === "error" ? "Save issue" : "All changes saved"}</span>
         <div className={styles.topActions}>

@@ -213,10 +213,11 @@ function getPdfFontBytes(pdfFont: PdfJsFontObject | undefined): Uint8Array | und
 
 const embeddedPdfFontLoads = new Map<string, Promise<string>>();
 
-function cssFontFamilyForPdfFont(documentId: string, fontName: string, pdfFont: PdfJsFontObject | undefined, fallback: string | undefined): string {
+function cssFontFamilyForPdfFont(documentId: string, fontName: string, pdfFont: PdfJsFontObject | undefined, fallback: string | undefined): Promise<string> {
   const fontBytes = getPdfFontBytes(pdfFont);
+  const fallbackFamily = resolveFontFamily(pdfFont, fallback);
   if (!fontBytes?.byteLength || typeof FontFace === "undefined" || typeof document === "undefined") {
-    return resolveFontFamily(pdfFont, fallback);
+    return Promise.resolve(fallbackFamily);
   }
 
   const family = `YourPdfEmbedded-${documentId.replaceAll("-", "")}-${fontName.replace(/[^a-z0-9]/gi, "")}`;
@@ -231,13 +232,13 @@ function cssFontFamilyForPdfFont(documentId: string, fontName: string, pdfFont: 
           document.fonts.add(loaded);
           return family;
         })
-        .catch(() => resolveFontFamily(pdfFont, fallback));
+        .catch(() => fallbackFamily);
       embeddedPdfFontLoads.set(family, load);
     } catch {
-      return resolveFontFamily(pdfFont, fallback);
+      return Promise.resolve(fallbackFamily);
     }
   }
-  return `"${family}", ${resolveFontFamily(pdfFont, fallback)}`;
+  return load.then((loadedFamily) => loadedFamily === family ? `"${family}", ${fallbackFamily}` : loadedFamily);
 }
 
 function parseHexColor(hex: string | undefined): [number, number, number] | undefined {
@@ -979,15 +980,19 @@ export default function Workspace({ documentId }: { documentId: string }) {
         const [page, pdfjs] = await Promise.all([pdfDocument.getPage(pageNumber), import("pdfjs-dist")]);
         const pageRotation = (page.rotate + rotation) % 360;
         const viewport = page.getViewport({ scale: 1, rotation: pageRotation });
-        const content = await page.getTextContent();
+        const operatorListPromise = page.getOperatorList();
+        const [content, operatorList] = await Promise.all([
+          page.getTextContent(),
+          operatorListPromise.catch(() => null),
+        ]);
         const fontNames = Array.from(new Set(content.items.flatMap((item) => "str" in item ? [item.fontName] : [])));
         const fontEntries = await Promise.all(fontNames.map(async (fontName) => [fontName, await getPdfJsFont(page, fontName)] as const));
         const pdfFonts = new Map(fontEntries);
-        const familyEntries = fontNames.map((fontName) => {
+        const familyEntries = await Promise.all(fontNames.map(async (fontName) => {
           const font = content.styles[fontName];
-          const family = cssFontFamilyForPdfFont(documentId, fontName, pdfFonts.get(fontName), font?.fontFamily);
+          const family = await cssFontFamilyForPdfFont(documentId, fontName, pdfFonts.get(fontName), font?.fontFamily);
           return [fontName, family] as const;
-        });
+        }));
         const pdfFontFamilies = new Map(familyEntries);
         const runs: PdfTextRun[] = content.items.flatMap((item, index) => {
           if (!("str" in item) || !item.str.trim()) return [];
@@ -1033,7 +1038,7 @@ export default function Workspace({ documentId }: { documentId: string }) {
         }
 
         try {
-          const ops = await page.getOperatorList();
+          const ops = operatorList ?? await page.getOperatorList();
           let ctm: [number, number, number, number, number, number] = [1, 0, 0, 1, 0, 0];
           const ctmStack: Array<[number, number, number, number, number, number]> = [];
           const detectedImgList: DetectedPdfImage[] = [];
@@ -1307,7 +1312,9 @@ export default function Workspace({ documentId }: { documentId: string }) {
     draftTextRef.current = initialText;
     setDraftText(initialText);
     setEditingKey(run.key);
-    setEditNotice("Edit the text, then press Enter or click outside the field to save.");
+    setEditNotice(run.fontFamily.includes("YourPdfEmbedded-")
+      ? "Editing with this PDF's embedded font. Press Enter or click outside to save."
+      : "This PDF has no usable embedded font for this text; the closest available font is being used.");
   };
 
   const cancelInlineEdit = useCallback(() => {
@@ -1345,7 +1352,11 @@ export default function Workspace({ documentId }: { documentId: string }) {
     setDraftRun(null);
     draftTextRef.current = "";
     setDraftText("");
-    setEditNotice(draftRun.manual ? "Replacement saved for this page." : "Text replacement saved with the source font and page background.");
+    setEditNotice(draftRun.manual
+      ? "Replacement saved for this page."
+      : draftRun.fontFamily.includes("YourPdfEmbedded-")
+        ? "Text replacement saved with the PDF's embedded font and page background."
+        : "Text replacement saved with the closest available font and page background.");
     setSelectionPreview(null);
   }, [editingKey, draftRun, edits, pushHistory, documentMarkups, addedBlankPages, documentId]);
 
