@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import Button from "@/components/arc/button/button";
 import {
   deleteProject, EbookElement, EbookPage, EbookProject, listProjects, makePage,
   makeProject, newId, saveProject,
@@ -330,15 +331,18 @@ export function CreatorHome() {
           <section className={styles.startSection} aria-labelledby="start-heading">
             <div className={styles.sectionHeading}><h2 id="start-heading">Start creating</h2><span>Choose a starting point</span></div>
             <div className={styles.actionGrid}>
-              <button className={styles.startCard} onClick={blankProject} disabled={busy}>
-                <span className={styles.startIcon}><FilePlus2 /></span><strong>Start with blank ebook</strong><small>Build your book page by page</small><span className={styles.cardArrow}>Create <span>→</span></span>
-              </button>
-              <button className={styles.startCard} onClick={() => document.getElementById("creator-templates")?.scrollIntoView({ behavior: "smooth" })} disabled={busy}>
-                <span className={styles.startIcon}><LayoutTemplate /></span><strong>Choose from templates</strong><small>Begin with a ready-made layout</small><span className={styles.cardArrow}>Explore <span>→</span></span>
-              </button>
-              <button className={`${styles.startCard} ${styles.aiCard}`} onClick={createFromPrompt} disabled={busy}>
-                <span className={styles.startIcon}><Sparkles /></span><strong>Create ebook with AI</strong><small>Start from a topic-based outline; AI prose needs a configured provider</small><span className={styles.cardArrow}>Create draft <span>→</span></span>
-              </button>
+              <article className={styles.startCard}>
+                <span className={styles.startIcon}><FilePlus2 /></span><strong>Start with a blank ebook</strong><small>Build your book page by page, with full control over every layout.</small>
+                <Button className={styles.cardButton} size="sm" loading={busy} onClick={blankProject}>Create blank ebook</Button>
+              </article>
+              <article className={styles.startCard}>
+                <span className={styles.startIcon}><LayoutTemplate /></span><strong>Choose a template</strong><small>Start with a refined cover, chapter dividers, and ready-made pages.</small>
+                <Button className={styles.cardButton} variant="secondary" size="sm" disabled={busy} onClick={() => document.getElementById("creator-templates")?.scrollIntoView({ behavior: "smooth" })}>Explore templates</Button>
+              </article>
+              <article className={`${styles.startCard} ${styles.aiCard}`}>
+                <span className={styles.startIcon}><Sparkles /></span><strong>Create an ebook with AI</strong><small>Generate an editable topic outline. Custom AI writing needs a configured provider.</small>
+                <Button className={styles.cardButton} variant="secondary" size="sm" disabled={busy} onClick={createFromPrompt}>Create outline</Button>
+              </article>
             </div>
           </section>
 
@@ -357,7 +361,7 @@ export function CreatorHome() {
 
           <section className={styles.savedSection} aria-labelledby="saved-heading">
             <div className={styles.sectionHeading}><h2 id="saved-heading">Your ebooks</h2><span>Saved on this device · guest projects expire after 30 days</span></div>
-            {projects.length ? <div className={styles.projectList}>{projects.map((project) => <article key={project.id} className={styles.projectRow}><button className={styles.projectOpen} onClick={() => openProject(project)}><span className={styles.projectCover}><BookOpen size={19} /></span><span><strong>{project.title}</strong><small>{project.pages.length} pages · {project.pageSize} · edited {new Date(project.updatedAt).toLocaleDateString()}</small></span></button><button className={styles.projectAction} aria-label={`Duplicate ${project.title}`} title="Duplicate project" onClick={() => void duplicateProject(project)}><FilePlus2 size={16} /></button><button className={styles.projectAction} aria-label={`Delete ${project.title}`} title="Delete project" onClick={() => void removeProject(project.id)}><Trash2 size={16} /></button></article>)}</div> : <div className={styles.emptyProjects}><BookOpen size={20} /><span>Your saved ebooks will appear here.</span></div>}
+            {projects.length ? <div className={styles.projectList}>{projects.map((project) => <article key={project.id} className={styles.projectRow}><button className={styles.projectOpen} onClick={() => openProject(project)}><span className={styles.projectCover}><BookOpen size={19} /></span><span><strong>{project.title}</strong><small>{project.pages.length} pages · {project.pageSize} · edited {new Date(project.updatedAt).toLocaleDateString()}</small></span></button><Button variant="ghost" size="sm" className={styles.projectAction} aria-label={`Duplicate ${project.title}`} title="Duplicate project" onClick={() => void duplicateProject(project)}><FilePlus2 size={16} /></Button><Button variant="danger" size="sm" className={styles.projectAction} aria-label={`Delete ${project.title}`} title="Delete project" onClick={() => void removeProject(project.id)}><Trash2 size={16} /></Button></article>)}</div> : <div className={styles.emptyProjects}><BookOpen size={20} /><span>Your saved ebooks will appear here.</span></div>}
           </section>
 
           <input ref={pdfInput} className={styles.hiddenInput} type="file" accept="application/pdf,.pdf" onChange={(event) => void uploadPdf(event)} />

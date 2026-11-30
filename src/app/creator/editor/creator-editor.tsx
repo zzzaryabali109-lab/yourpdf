@@ -3,6 +3,7 @@
 import { ChangeEvent, CSSProperties, DragEvent as ReactDragEvent, PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import Button from "@/components/arc/button/button";
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowDown, ArrowLeft, ArrowUp, BookOpen, Check, ChevronDown,
   ChevronLeft, ChevronRight, Circle, Copy, Download, FileText,
@@ -462,17 +463,17 @@ export function CreatorEditor({ projectId }: { projectId: string }) {
   return (
     <main className={styles.editor}>
       <header className={styles.topbar}>
-        <button className={styles.backButton} onClick={() => router.push("/creator")} aria-label="Back to Creator"><ArrowLeft size={16} /><span>Creator</span></button>
+        <Button variant="secondary" size="sm" className={styles.backButton} onClick={() => router.push("/creator")} aria-label="Back to Creator"><ArrowLeft size={16} /><span>Creator</span></Button>
         <input className={styles.titleInput} aria-label="Ebook title" value={project.title} maxLength={100} onChange={(event) => renameProject(event.target.value)} />
         <span className={`${styles.saveStatus} ${saveState === "error" ? styles.saveError : ""}`}><span className={styles.saveDot}>{saveState === "saving" ? "·" : saveState === "error" ? "!" : <Check size={11} />}</span>{saveState === "saving" ? "Saving…" : saveState === "error" ? "Save issue" : "All changes saved"}</span>
         <div className={styles.topActions}>
           <div className={styles.historyActions}><button onClick={undo} disabled={!canUndo} title="Undo"><Undo2 size={16} /></button><button onClick={redo} disabled={!canRedo} title="Redo"><Redo2 size={16} /></button></div>
           <span className={styles.topDivider} />
-          <button className={styles.toolbarButton} onClick={() => { setPreview(true); setExportOpen(false); }}><BookOpen size={15} /><span>Preview</span></button>
+          <Button variant="secondary" size="sm" className={styles.toolbarButton} onClick={() => { setPreview(true); setExportOpen(false); }}><BookOpen size={15} /><span>Preview</span></Button>
           <button className={styles.mobilePropsToggle} onClick={() => setMobilePropsOpen((value) => !value)} aria-label="Open element properties"><PanelRightOpen size={15} /></button>
-          <button className={styles.toolbarButton} onClick={() => void saveNow()}><Save size={15} /><span>Save</span></button>
+          <Button variant="secondary" size="sm" className={styles.toolbarButton} onClick={() => void saveNow()}><Save size={15} /><span>Save</span></Button>
           <div className={styles.versionWrap}><button className={styles.toolbarButton} onClick={() => { setVersionsOpen((value) => !value); setExportOpen(false); }} aria-expanded={versionsOpen}><History size={15} /><span>Versions</span></button>{versionsOpen && <div className={styles.versionMenu}><strong>Saved versions</strong>{versions.length ? versions.map((version) => <button key={version.id} onClick={() => void restoreVersion(version)}><span><b>{version.title}</b><small>{new Date(version.savedAt).toLocaleString()} · {version.pages.length} pages</small></span><span>Restore</span></button>) : <p>Use Save to create a restorable version.</p>}<small>Up to 5 versions are kept on this device.</small></div>}</div>
-          <div className={styles.exportWrap}><button className={styles.primaryToolbarButton} onClick={() => setExportOpen((current) => !current)}><Download size={15} /><span>Export</span><ChevronDown size={13} /></button>{exportOpen && <div className={styles.exportMenu} role="menu"><button onClick={() => void exportAs("pdf")}>PDF Standard <small>Screen-ready PDF</small></button><button onClick={() => void exportAs("print")}>PDF Print <small>PDF with optimized print settings</small></button><button onClick={() => void exportAs("epub")}>EPUB <small>Reflowable ebook layout</small></button><button onClick={() => void exportAs("docx")}>DOCX <small>Editable text and page breaks; images and exact layout are not included</small></button></div>}</div>
+          <div className={styles.exportWrap}><Button variant="primary" size="sm" className={styles.primaryToolbarButton} aria-haspopup="menu" aria-expanded={exportOpen} onClick={() => setExportOpen((current) => !current)}><Download size={15} /><span>Export</span><ChevronDown size={13} /></Button>{exportOpen && <div className={styles.exportMenu} role="menu"><button onClick={() => void exportAs("pdf")}>PDF Standard <small>Screen-ready PDF</small></button><button onClick={() => void exportAs("print")}>PDF Print <small>PDF with optimized print settings</small></button><button onClick={() => void exportAs("epub")}>EPUB <small>Reflowable ebook layout</small></button><button onClick={() => void exportAs("docx")}>DOCX <small>Editable text and page breaks; images and exact layout are not included</small></button></div>}</div>
         </div>
       </header>
 
@@ -486,7 +487,7 @@ export function CreatorEditor({ projectId }: { projectId: string }) {
           <div className={styles.sidebarTabs}>{(["pages", "elements", "uploads", "templates"] as SidebarTab[]).map((item) => <button key={item} className={tab === item ? styles.sidebarTabActive : ""} onClick={() => setTab(item)}>{item}</button>)}</div>
           <div className={styles.sidebarScroll}>
             {tab === "pages" && <>
-              <div className={styles.panelHeading}><span>Pages <small>{project.pages.length}</small></span><button onClick={() => addPage()} aria-label="Add page"><Plus size={16} /></button></div>
+              <div className={styles.panelHeading}><span>Pages <small>{project.pages.length}</small></span><Button variant="secondary" size="sm" className={styles.addPageButton} onClick={() => addPage()} aria-label="Add page"><Plus size={16} /></Button></div>
               {totalSelectedPages > 0 && <div className={styles.bulkActions}><span>{totalSelectedPages} selected</span><button onClick={() => deletePages(pageSelection)}><Trash2 size={13} /> Delete</button></div>}
               <div className={styles.pageThumbList}>{project.pages.map((item, index) => <div key={item.id} draggable onDragStart={(event) => { event.dataTransfer.setData("text/plain", item.id); event.dataTransfer.effectAllowed = "move"; }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); movePage(event.dataTransfer.getData("text/plain"), item.id); }} className={`${styles.pageThumbRow} ${item.id === page?.id ? styles.pageThumbActive : ""} ${pageSelection.includes(item.id) ? styles.pageThumbMulti : ""}`}>
                 <label className={styles.pageCheck}><input type="checkbox" checked={pageSelection.includes(item.id)} aria-label={`Select page ${index + 1}`} onChange={(event) => setPageSelection((current) => event.target.checked ? [...current, item.id] : current.filter((id) => id !== item.id))} /></label>
