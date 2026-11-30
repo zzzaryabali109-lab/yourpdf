@@ -11,6 +11,7 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from '@/components/ui/navigation-menu';
+import { BookOpen } from 'lucide-react';
 import {
   JpgToPdfImageIcon,
   WordToPdfImageIcon,
@@ -251,6 +252,17 @@ export function NavigationMenuDemo() {
           <NavigationMenuLink asChild className={navigationMenuTriggerStyle()}>
             <Link href="/file-share">File share</Link>
           </NavigationMenuLink>
+        </NavigationMenuItem>
+
+        <NavigationMenuItem>
+          <NavigationMenuTrigger>Creator</NavigationMenuTrigger>
+          <NavigationMenuContent>
+            <ul className="grid w-[min(calc(100vw-2rem),280px)] gap-1 p-3">
+              <ListItem href="/creator" title="Create Ebook" icon={<BookOpen className="size-4 shrink-0" />}>
+                Open the Ebook Creator Studio.
+              </ListItem>
+            </ul>
+          </NavigationMenuContent>
         </NavigationMenuItem>
       </NavigationMenuList>
     </NavigationMenu>
