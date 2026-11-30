@@ -3,8 +3,9 @@
 import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  BookOpen, FileImage, FilePlus2, FileText, LayoutTemplate, LoaderCircle, PenLine,
-  Sparkles, Trash2, Upload, type LucideIcon,
+  ArrowRight, BookOpen, CloudUpload, FileImage, FilePlus2, FileType,
+  FileUp, ImageUp, LayoutTemplate, LoaderCircle, PenLine, Sparkles, Trash2,
+  type LucideIcon,
 } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -310,9 +311,9 @@ export function CreatorHome() {
   };
 
   const importActions: { icon: LucideIcon; title: string; note: string; target: "pdf" | "word" | "image" }[] = [
-    { icon: FileText, title: "Upload existing PDF", note: "Import pages and editable text", target: "pdf" },
-    { icon: FilePlus2, title: "Upload Word document", note: "DOCX and DOC, converted to editable pages", target: "word" },
-    { icon: FileImage, title: "Import images", note: "Make image-led pages from uploads", target: "image" },
+    { icon: FileUp, title: "Upload existing PDF", note: "Import pages and editable text", target: "pdf" },
+    { icon: FileType, title: "Upload Word document", note: "DOCX and DOC, converted to editable pages", target: "word" },
+    { icon: ImageUp, title: "Import images", note: "Make image-led pages from uploads", target: "image" },
   ];
 
   return (
@@ -331,16 +332,16 @@ export function CreatorHome() {
           <section className={styles.startSection} aria-labelledby="start-heading">
             <div className={styles.sectionHeading}><h2 id="start-heading">Start creating</h2><span>Choose a starting point</span></div>
             <div className={styles.actionGrid}>
-              <article className={styles.startCard}>
-                <span className={styles.startIcon}><FilePlus2 /></span><strong>Start with a blank ebook</strong><small>Build your book page by page, with full control over every layout.</small>
+              <article className={`${styles.startCard} ${styles.blankCard}`}>
+                <span className={styles.startIcon} aria-hidden="true"><FilePlus2 /></span><strong>Start with a blank ebook</strong><small>Build your book page by page, with full control over every layout.</small>
                 <Button className={styles.cardButton} size="sm" loading={busy} onClick={blankProject}>Create blank ebook</Button>
               </article>
-              <article className={styles.startCard}>
-                <span className={styles.startIcon}><LayoutTemplate /></span><strong>Choose a template</strong><small>Start with a refined cover, chapter dividers, and ready-made pages.</small>
+              <article className={`${styles.startCard} ${styles.templateStartCard}`}>
+                <span className={styles.startIcon} aria-hidden="true"><LayoutTemplate /></span><strong>Choose a template</strong><small>Start with a refined cover, chapter dividers, and ready-made pages.</small>
                 <Button className={styles.cardButton} variant="secondary" size="sm" disabled={busy} onClick={() => document.getElementById("creator-templates")?.scrollIntoView({ behavior: "smooth" })}>Explore templates</Button>
               </article>
               <article className={`${styles.startCard} ${styles.aiCard}`}>
-                <span className={styles.startIcon}><Sparkles /></span><strong>Create an ebook with AI</strong><small>Generate an editable topic outline. Custom AI writing needs a configured provider.</small>
+                <span className={styles.startIcon} aria-hidden="true"><Sparkles /></span><strong>Create an ebook with AI</strong><small>Generate an editable topic outline. Custom AI writing needs a configured provider.</small>
                 <Button className={styles.cardButton} variant="secondary" size="sm" disabled={busy} onClick={createFromPrompt}>Create outline</Button>
               </article>
             </div>
@@ -349,14 +350,14 @@ export function CreatorHome() {
           <section className={styles.startSection} aria-labelledby="import-heading">
             <div className={styles.sectionHeading}><h2 id="import-heading">Bring your content</h2><span>Keep your text editable in the studio</span></div>
             <div className={styles.importOptions}>
-              {importActions.map(({ icon: Icon, title, note, target }) => <button className={styles.importCard} key={title} onClick={() => { if (target === "pdf") pdfInput.current?.click(); else if (target === "word") wordInput.current?.click(); else imageInput.current?.click(); }} disabled={busy}><span className={styles.importIcon}><Icon size={19} /></span><span><strong>{title}</strong><small>{note}</small></span><Upload className={styles.importArrow} size={16} /></button>)}
+              {importActions.map(({ icon: Icon, title, note, target }) => <button className={styles.importCard} key={title} onClick={() => { if (target === "pdf") pdfInput.current?.click(); else if (target === "word") wordInput.current?.click(); else imageInput.current?.click(); }} disabled={busy}><span className={styles.importIcon}><Icon size={22} strokeWidth={1.8} /></span><span><strong>{title}</strong><small>{note}</small></span><CloudUpload className={styles.importArrow} size={18} aria-hidden="true" /></button>)}
             </div>
             <div className={styles.importMode}><span>Document import mode</span><button aria-pressed={importMode === "editable"} className={importMode === "editable" ? styles.modeActive : ""} onClick={() => setImportMode("editable")}>Editable layout</button><button aria-pressed={importMode === "preserve"} className={importMode === "preserve" ? styles.modeActive : ""} onClick={() => setImportMode("preserve")}>Preserve original layout</button><small>Preserved pages use a page preview as a background with imported text blocks kept separately editable.</small></div>
           </section>
 
           <section className={styles.startSection} id="creator-templates" aria-labelledby="templates-heading">
             <div className={styles.sectionHeading}><h2 id="templates-heading">A good place to begin</h2><span>Complete starter layouts</span></div>
-            <div className={styles.templateGrid}>{templates.map((template) => { const Icon = template.icon; return <button key={template.id} className={styles.templateCard} onClick={() => startTemplate(template.id)} disabled={busy}><span className={styles.templatePreview} style={{ background: template.accent }}><span className={styles.templatePaper}><span /><span /><span /></span><Icon size={26} /></span><strong>{template.name}</strong><small>{template.detail}</small><span className={styles.templateUse}>Use template <span>→</span></span></button>; })}</div>
+            <div className={styles.templateGrid}>{templates.map((template) => { const Icon = template.icon; return <button key={template.id} className={styles.templateCard} onClick={() => startTemplate(template.id)} disabled={busy}><span className={styles.templatePreview} style={{ background: template.accent }}><span className={styles.templatePaper}><span /><span /><span /></span><Icon size={26} aria-hidden="true" /></span><strong>{template.name}</strong><small>{template.detail}</small><span className={styles.templateUse}>Use template <ArrowRight size={16} aria-hidden="true" /></span></button>; })}</div>
           </section>
 
           <section className={styles.savedSection} aria-labelledby="saved-heading">

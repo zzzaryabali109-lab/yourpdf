@@ -144,3 +144,165 @@
   .templatePreview { width: 76px; height: 94px; }
   .customDimensions { padding: 14px; }
 }
+
+/* Start cards keep their existing dimensions while using the soft illustrated look from the reference. */
+.startCard {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.startCard::before {
+  position: absolute;
+  z-index: 0;
+  top: -30px;
+  right: -25px;
+  width: 170px;
+  height: 150px;
+  border-radius: 50%;
+  background: color-mix(in srgb,var(--creator-card-tint) 48%,transparent);
+  content: "";
+  pointer-events: none;
+  transition: transform .28s ease;
+}
+.startCard:hover::before { transform: scale(1.08) rotate(6deg); }
+.blankCard {
+  --creator-card-tint: #ffcdb4;
+  --creator-card-accent: #b95136;
+  border-color: #f6d3c3;
+  background: linear-gradient(135deg,#fff1e8,#ffebe1);
+}
+.templateStartCard {
+  --creator-card-tint: #d9c2ff;
+  --creator-card-accent: #7049b1;
+  border-color: #e3d2fa;
+  background: linear-gradient(135deg,#f4eaff,#eee2ff);
+}
+.aiCard {
+  --creator-card-tint: #f3bfde;
+  --creator-card-accent: #af3675;
+  border-color: #f2d0e2;
+  background: linear-gradient(135deg,#fff0f7,#ffe5f2);
+}
+.startCard strong,.startCard small,.startCard .cardButton { position: relative; z-index: 1; }
+.startCard strong { max-width: calc(100% - 96px); margin-top: 3px; }
+.startCard small { max-width: calc(100% - 82px); }
+.startCard .startIcon {
+  position: absolute;
+  z-index: 1;
+  top: 23px;
+  right: 22px;
+  display: grid;
+  width: 88px;
+  height: 88px;
+  place-items: center;
+  overflow: visible;
+  border: 0;
+  border-radius: 22px;
+  background: color-mix(in srgb,var(--surface-raised) 70%,var(--creator-card-tint));
+  color: var(--creator-card-accent);
+}
+.startCard .startIcon::before,.startCard .startIcon::after {
+  position: absolute;
+  width: 55px;
+  height: 68px;
+  border: 1px solid color-mix(in srgb,var(--creator-card-accent) 13%,transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb,var(--surface-raised) 92%,var(--creator-card-tint));
+  box-shadow: 0 5px 12px rgb(35 20 30 / 8%);
+  content: "";
+}
+.startCard .startIcon::before { z-index: -1; transform: rotate(10deg) translate(7px,-3px); }
+.startCard .startIcon::after { z-index: 0; transform: rotate(-7deg) translate(-2px,1px); }
+.startCard .startIcon svg { position: relative; z-index: 1; width: 32px; height: 32px; stroke-width: 1.8; }
+:global(.dark) .blankCard,:global([data-theme="dark"]) .blankCard {
+  border-color: color-mix(in srgb,#e99c77 24%,var(--border));
+  background: linear-gradient(135deg,color-mix(in srgb,#e99c77 15%,var(--surface-raised)),color-mix(in srgb,#e99c77 8%,var(--surface-raised)));
+}
+:global(.dark) .templateStartCard,:global([data-theme="dark"]) .templateStartCard {
+  border-color: color-mix(in srgb,#aa8be8 26%,var(--border));
+  background: linear-gradient(135deg,color-mix(in srgb,#aa8be8 17%,var(--surface-raised)),color-mix(in srgb,#aa8be8 9%,var(--surface-raised)));
+}
+:global(.dark) .aiCard,:global([data-theme="dark"]) .aiCard {
+  border-color: color-mix(in srgb,#df75b1 24%,var(--border));
+  background: linear-gradient(135deg,color-mix(in srgb,#df75b1 16%,var(--surface-raised)),color-mix(in srgb,#df75b1 8%,var(--surface-raised)));
+}
+@media(max-width:760px) {
+  .startCard .startIcon { top: 19px; right: 18px; width: 78px; height: 78px; }
+  .startCard .startIcon::before,.startCard .startIcon::after { width: 49px; height: 61px; }
+  .startCard strong { max-width: calc(100% - 82px); }
+  .startCard small { max-width: calc(100% - 70px); }
+}
+@media(max-width:480px) {
+  .startCard .startIcon { top: 20px; right: 20px; width: 84px; height: 84px; }
+  .startCard .startIcon::before,.startCard .startIcon::after { width: 53px; height: 65px; }
+  .startCard strong { max-width: calc(100% - 96px); }
+  .startCard small { max-width: calc(100% - 82px); }
+}
+
+/* Polished icon treatments for the content-import and starter-template cards. */
+.importIcon {
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%), 0 2px 5px rgb(25 18 22 / 5%);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+.importCard:nth-child(1) .importIcon {
+  border-color: color-mix(in srgb,#db6052 20%,var(--border-subtle));
+  background: color-mix(in srgb,#db6052 10%,var(--surface-raised));
+  color: #c34d42;
+}
+.importCard:nth-child(2) .importIcon {
+  border-color: color-mix(in srgb,#6b8bd8 20%,var(--border-subtle));
+  background: color-mix(in srgb,#6b8bd8 10%,var(--surface-raised));
+  color: #4f71bd;
+}
+.importCard:nth-child(3) .importIcon {
+  border-color: color-mix(in srgb,#c95091 20%,var(--border-subtle));
+  background: color-mix(in srgb,#c95091 10%,var(--surface-raised));
+  color: #b33c7d;
+}
+.importCard:hover .importIcon { transform: translateY(-1px) scale(1.04); box-shadow: 0 4px 10px rgb(25 18 22 / 9%); }
+.importArrow {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  margin-left: auto;
+  border: 1px solid color-mix(in srgb,#c53d7c 17%,var(--border-subtle));
+  border-radius: 12px;
+  padding: 8px;
+  background: color-mix(in srgb,#c53d7c 8%,var(--surface-raised));
+  color: #a9346d;
+  transition: transform .2s ease, background-color .2s ease;
+}
+.importCard:hover .importArrow { transform: translateY(-1px); background: color-mix(in srgb,#c53d7c 13%,var(--surface-raised)); }
+.templatePreview > svg {
+  z-index: 2;
+  right: 8px;
+  bottom: 8px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid color-mix(in srgb,#a64d7a 16%,white);
+  border-radius: 12px;
+  padding: 7px;
+  background: rgb(255 255 255 / 90%);
+  box-shadow: 0 4px 12px rgb(34 20 28 / 14%);
+  color: #a64d7a;
+  opacity: 1;
+  transition: transform .22s ease, box-shadow .22s ease;
+}
+.templateCard:nth-child(1) .templatePreview > svg { color: #a45e3a; }
+.templateCard:nth-child(2) .templatePreview > svg { color: #6f4ca9; }
+.templateCard:nth-child(3) .templatePreview > svg { color: #357e80; }
+.templateCard:hover .templatePreview > svg { transform: translateY(-2px) rotate(-3deg); box-shadow: 0 6px 15px rgb(34 20 28 / 18%); }
+.templateUse > svg { margin-left: auto; color: #c53d7c; transition: transform .2s ease; }
+.templateCard:hover .templateUse > svg { transform: translateX(3px); }
+:global(.dark) .importArrow,:global([data-theme="dark"]) .importArrow {
+  border-color: color-mix(in srgb,#e884b5 20%,var(--border));
+  background: color-mix(in srgb,#e884b5 12%,var(--surface-raised));
+  color: #f2a2c8;
+}
+:global(.dark) .templatePreview > svg,:global([data-theme="dark"]) .templatePreview > svg {
+  border-color: color-mix(in srgb,#e884b5 20%,var(--border));
+  background: color-mix(in srgb,#e884b5 12%,var(--surface-raised));
+  color: #f2a2c8;
+}
