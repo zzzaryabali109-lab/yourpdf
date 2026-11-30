@@ -95,7 +95,7 @@ const mobileSections: MobileDropdownSection[] = [
     title: "Creator",
     icon: <BookOpen className="size-5 shrink-0" />,
     items: [
-      { title: "Create Ebook", href: "/creator", icon: <BookOpen className="size-4 shrink-0" /> },
+      { title: "Create Ebook", href: "/creator", icon: <Image src="/create-ebook-badge.png" alt="" width={1254} height={1254} className="size-8 shrink-0 rounded-lg object-cover shadow-sm" /> },
     ],
   },
 ];

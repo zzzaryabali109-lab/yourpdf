@@ -36,6 +36,7 @@ export type EbookPage = {
   height: number;
   background: string;
   backgroundImage?: string;
+  thumbnailImage?: string;
   backgroundAssetId?: string;
   elements: EbookElement[];
 };

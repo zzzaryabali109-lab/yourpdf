@@ -372,3 +372,60 @@
   .backButton > span > span > span,.toolbarButton > span > span > span,.primaryToolbarButton > span > span > span { display: inline-flex; }
   .backButton > span > span > span > span,.toolbarButton > span > span > span > span,.primaryToolbarButton > span > span > span > span { display: none; }
 }
+
+/* Match the bordered icon controls used by the PDF edit workspace. */
+.toolCluster button {
+  min-height: 36px;
+  height: 36px;
+  justify-content: center;
+  border: 1px solid var(--creator-border);
+  border-radius: 9px;
+  background: var(--creator-panel);
+  color: var(--creator-secondary);
+  box-shadow: 0 1px 2px rgb(26 31 36 / 5%);
+  transition: background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+.toolCluster button:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in oklab,#c53d7c 26%,var(--creator-border));
+  background: var(--creator-panel-muted);
+  color: var(--creator-ink);
+  box-shadow: 0 2px 5px rgb(26 31 36 / 8%);
+}
+.zoomActions button,.stageBottom button {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  border: 1px solid var(--creator-border);
+  border-radius: 9px;
+  background: var(--creator-panel);
+  color: var(--creator-secondary);
+  box-shadow: 0 1px 2px rgb(26 31 36 / 5%);
+}
+.zoomActions button:hover,.stageBottom button:hover {
+  border-color: color-mix(in oklab,#c53d7c 26%,var(--creator-border));
+  background: var(--creator-panel-muted);
+  color: var(--creator-ink);
+}
+.thumbPaper {
+  position: relative;
+  display: block;
+  container-type: inline-size;
+  padding: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+.thumbElement {
+  position: absolute;
+  display: block;
+  min-width: 1px;
+  min-height: 1px;
+  box-sizing: border-box;
+  overflow: hidden;
+  line-height: 1.12;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}

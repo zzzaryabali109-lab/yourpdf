@@ -18,7 +18,13 @@ import styles from "./creator.module.css";
 import { importWordAsEditablePages } from "./import-word";
 
 type ImportMode = "editable" | "preserve";
-type PdfTextItem = { str?: string; width?: number; height?: number; transform?: number[]; hasEOL?: boolean };
+type PdfTextItem = { str?: string; width?: number; height?: number; transform?: number[]; fontName?: string; hasEOL?: boolean };
+
+function editorFontForPdf(fontName: string) {
+  if (/courier|mono|console/i.test(fontName)) return "Courier New";
+  if (/times|serif|georgia|garamond/i.test(fontName)) return "Times New Roman";
+  return "Arial";
+}
 
 const templates = [
   { id: "editorial", name: "Editorial report", detail: "Airy typography, warm paper, clean chapters", accent: "#f3eee7", icon: BookOpen },
@@ -93,24 +99,39 @@ async function extractPdfPages(file: File, mode: ImportMode): Promise<EbookPage[
     page.title = `Imported page ${pageNumber}`;
     const textContent = await sourcePage.getTextContent();
     const textItems = textContent.items as PdfTextItem[];
+    const textStyles = textContent.styles as Record<string, { fontFamily?: string }>;
     const blocks: EbookElement[] = [];
-    for (const item of textItems.slice(0, 1500)) {
+    for (const item of textItems.slice(0, 5000)) {
       const value = item.str?.trim();
       const transform = item.transform;
       if (!value || !transform || transform.length < 6) continue;
       const fontSize = Math.max(6, Math.min(72, Math.hypot(transform[0], transform[1])));
-      const x = (transform[4] / viewport.width) * 100;
-      const baseline = viewport.height - transform[5];
+      const [viewportX, baseline] = viewport.convertToViewportPoint(transform[4], transform[5]);
+      const x = (viewportX / viewport.width) * 100;
       const y = ((baseline - fontSize * 1.15) / viewport.height) * 100;
       const width = ((item.width ?? value.length * fontSize * 0.5) / viewport.width) * 100;
       const height = (Math.max(item.height ?? fontSize, fontSize * 1.35) / viewport.height) * 100;
+      const fontName = `${textStyles[item.fontName ?? ""]?.fontFamily ?? ""} ${item.fontName ?? ""}`;
       blocks.push({
         id: newId(), type: "text", x: Math.max(0, Math.min(x, 96)), y: Math.max(0, Math.min(y, 96)),
         w: Math.max(3, Math.min(width, 100 - Math.max(0, x))), h: Math.max(1.5, Math.min(height, 100 - Math.max(0, y))),
-        text: value, fontFamily: "Arial", fontSize, color: "#252525",
+        text: value, fontFamily: editorFontForPdf(fontName), fontSize, color: "#252525",
+        bold: /bold|black|heavy|demi|semibold/i.test(fontName), italic: /italic|oblique/i.test(fontName),
       });
     }
     page.elements = blocks;
+    const thumbnailScale = Math.min(1, 360 / Math.max(viewport.width, viewport.height));
+    const thumbnailViewport = sourcePage.getViewport({ scale: thumbnailScale });
+    const thumbnailCanvas = document.createElement("canvas");
+    thumbnailCanvas.width = Math.ceil(thumbnailViewport.width);
+    thumbnailCanvas.height = Math.ceil(thumbnailViewport.height);
+    const thumbnailContext = thumbnailCanvas.getContext("2d", { alpha: false });
+    if (thumbnailContext) {
+      await sourcePage.render({ canvas: thumbnailCanvas, canvasContext: thumbnailContext, viewport: thumbnailViewport } as Parameters<typeof sourcePage.render>[0]).promise;
+      page.thumbnailImage = thumbnailCanvas.toDataURL("image/jpeg", 0.74);
+    }
+    thumbnailCanvas.width = 0;
+    thumbnailCanvas.height = 0;
     if (mode === "preserve") {
       const renderScale = Math.min(1.4, 1500 / Math.max(viewport.width, viewport.height));
       const renderViewport = sourcePage.getViewport({ scale: renderScale });
@@ -128,6 +149,19 @@ async function extractPdfPages(file: File, mode: ImportMode): Promise<EbookPage[
     pages.push(page);
   }
   return pages;
+}
+
+async function createSearchablePdf(file: File): Promise<File> {
+  const formData = new FormData();
+  formData.set("file", file, file.name);
+  const response = await fetch("/api/documents/ocr", { method: "POST", body: formData });
+  const result = await response.json().catch(() => null) as { error?: string; downloadUrl?: string } | null;
+  if (!response.ok || !result?.downloadUrl) {
+    throw new Error(result?.error ?? "The OCR service could not add an editable text layer.");
+  }
+  const pdfResponse = await fetch(result.downloadUrl);
+  if (!pdfResponse.ok) throw new Error("The OCR text layer could not be downloaded.");
+  return new File([await pdfResponse.blob()], file.name, { type: "application/pdf" });
 }
 
 export function CreatorHome() {
@@ -176,8 +210,29 @@ export function CreatorHome() {
     if (file.size > 40 * 1024 * 1024) { setMessage("For guest storage, choose a PDF smaller than 40 MB."); return; }
     setBusy(true); setMessage("Reading PDF pages and editable text…");
     try {
-      const pages = await extractPdfPages(file, importMode);
+      let pages = await extractPdfPages(file, importMode);
       if (!pages.length) throw new Error("No PDF pages could be read.");
+      if (pages.some((page) => !page.elements.some((element) => element.type === "text"))) {
+        setMessage("Adding editable text layers to pages that need OCR…");
+        try {
+          const searchablePdf = await createSearchablePdf(file);
+          const ocrPages = await extractPdfPages(searchablePdf, importMode);
+          pages = pages.map((page, index) => {
+            if (page.elements.some((element) => element.type === "text")) return page;
+            const ocrPage = ocrPages[index];
+            if (ocrPage?.elements.some((element) => element.type === "text")) return ocrPage;
+            return importMode === "editable" && page.thumbnailImage
+              ? { ...page, backgroundImage: page.thumbnailImage }
+              : page;
+          });
+        } catch (error) {
+          const hasEditableText = pages.some((page) => page.elements.some((element) => element.type === "text"));
+          if (!hasEditableText) throw error;
+          pages = pages.map((page) => !page.elements.some((element) => element.type === "text") && page.thumbnailImage
+            ? { ...page, backgroundImage: page.thumbnailImage }
+            : page);
+        }
+      }
       if (pages.length === 40) setMessage("Imported the first 40 pages. You can add more pages in the editor.");
       const firstPage = pages[0];
       const project = makeProject("Custom", { width: firstPage.width / 72 * 25.4, height: firstPage.height / 72 * 25.4 });

@@ -51,6 +51,24 @@ function elementStyle(element: EbookElement): CSSProperties {
   };
 }
 
+function thumbnailElementStyle(element: EbookElement, page: EbookPage): CSSProperties {
+  const isImage = element.type === "image" && Boolean(element.src);
+  const isPainted = element.type === "shape" || element.type === "line";
+  return {
+    left: percent(element.x), top: percent(element.y), width: percent(element.w), height: percent(element.h),
+    transform: `rotate(${element.rotate ?? 0}deg)`, opacity: element.opacity ?? 1,
+    color: element.color ?? "#242424", backgroundColor: isPainted ? element.background : element.background ?? "transparent",
+    backgroundImage: isImage ? `url(${element.src})` : undefined,
+    backgroundSize: isImage ? (element.fit === "cover" ? "cover" : "contain") : undefined,
+    backgroundPosition: "center", backgroundRepeat: "no-repeat",
+    borderRadius: element.type === "shape" && element.shape === "circle" ? "50%" : `${element.radius ?? 0}px`,
+    fontFamily: element.fontFamily ?? "Arial",
+    fontSize: `clamp(1px,${((element.fontSize ?? 12) / page.width) * 100}cqw,8px)`,
+    fontWeight: element.bold ? 700 : 400, fontStyle: element.italic ? "italic" : "normal",
+    textDecoration: element.underline ? "underline" : "none", textAlign: element.align ?? "left",
+  };
+}
+
 export function CreatorEditor({ projectId }: { projectId: string }) {
   const router = useRouter();
   const [project, setProject] = useState<EbookProject | null>(null);
@@ -491,7 +509,7 @@ export function CreatorEditor({ projectId }: { projectId: string }) {
               {totalSelectedPages > 0 && <div className={styles.bulkActions}><span>{totalSelectedPages} selected</span><button onClick={() => deletePages(pageSelection)}><Trash2 size={13} /> Delete</button></div>}
               <div className={styles.pageThumbList}>{project.pages.map((item, index) => <div key={item.id} draggable onDragStart={(event) => { event.dataTransfer.setData("text/plain", item.id); event.dataTransfer.effectAllowed = "move"; }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); movePage(event.dataTransfer.getData("text/plain"), item.id); }} className={`${styles.pageThumbRow} ${item.id === page?.id ? styles.pageThumbActive : ""} ${pageSelection.includes(item.id) ? styles.pageThumbMulti : ""}`}>
                 <label className={styles.pageCheck}><input type="checkbox" checked={pageSelection.includes(item.id)} aria-label={`Select page ${index + 1}`} onChange={(event) => setPageSelection((current) => event.target.checked ? [...current, item.id] : current.filter((id) => id !== item.id))} /></label>
-                <button className={styles.pageThumbButton} onClick={() => { setActivePageId(item.id); setSelectedIds([]); setEditingId(null); }}><span className={styles.thumbNumber}>{String(index + 1).padStart(2, "0")}</span><span className={styles.thumbPaper} style={{ backgroundColor: item.background, aspectRatio: `${item.width}/${item.height}` }}><span className={styles.thumbTitle}>{item.kind === "cover" ? project.title : item.title}</span>{item.elements.filter((element) => element.type === "text").slice(0, 3).map((element) => <span key={element.id} className={styles.thumbText} style={{ width: `${Math.min(90, element.w)}%` }} />)}</span><span className={styles.pageTitle}>{item.title}</span></button>
+                <button className={styles.pageThumbButton} onClick={() => { setActivePageId(item.id); setSelectedIds([]); setEditingId(null); }}><span className={styles.thumbNumber}>{String(index + 1).padStart(2, "0")}</span><span className={styles.thumbPaper} style={{ backgroundColor: item.background, backgroundImage: item.thumbnailImage || item.backgroundImage ? `url(${item.thumbnailImage ?? item.backgroundImage})` : undefined, aspectRatio: `${item.width}/${item.height}` }}>{!item.thumbnailImage && item.elements.map((element) => <span key={element.id} className={styles.thumbElement} style={thumbnailElementStyle(element, item)}>{element.type === "text" ? element.text : element.type === "pageNumber" ? String(index + 1) : null}</span>)}</span><span className={styles.pageTitle}>{item.title}</span></button>
                 <button className={styles.thumbMenu} title="Duplicate page" onClick={() => duplicatePage(item.id)}><Copy size={13} /></button>
               </div>)}</div>
               <div className={styles.pageActions}><button onClick={() => addPage("chapter")}><Plus size={14} /> Chapter divider</button><button onClick={() => addPage("backCover")}><Plus size={14} /> Back cover</button><button onClick={addTOC}><BookOpen size={14} /> Table of contents</button><button onClick={copyLayoutToNext}><Copy size={14} /> Copy layout to next</button></div>
