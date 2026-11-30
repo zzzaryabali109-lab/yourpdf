@@ -8,7 +8,6 @@ import { usePathname } from "next/navigation";
 import { NavigationMenuDemo } from "@/components/ui/demo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
-  BookOpen,
   Menu,
   ChevronRight,
   ArrowLeft,
@@ -88,14 +87,6 @@ const mobileSections: MobileDropdownSection[] = [
       { title: "Unlock PDF", href: "/unlock-pdf", icon: <UnlockPdfIcon className="size-4 shrink-0" /> },
       { title: "Protect PDF", href: "/protect-pdf", icon: <ProtectPdfIcon className="size-4 shrink-0" /> },
       { title: "Compare PDF", href: "/compare-pdf", icon: <ComparePdfIcon className="size-4 shrink-0" /> },
-    ],
-  },
-  {
-    id: "creator",
-    title: "Creator",
-    icon: <BookOpen className="size-5 shrink-0" />,
-    items: [
-      { title: "Create Ebook", href: "/creator", icon: <Image src="/create-ebook-sticker-badge.webp" alt="" width={512} height={512} unoptimized className="size-4 shrink-0 object-contain" /> },
     ],
   },
 ];

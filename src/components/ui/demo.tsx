@@ -2,7 +2,6 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -272,16 +271,6 @@ export function NavigationMenuDemo() {
           </NavigationMenuLink>
         </NavigationMenuItem>
 
-        <NavigationMenuItem>
-          <NavigationMenuTrigger>Creator</NavigationMenuTrigger>
-          <NavigationMenuContent>
-            <ul className="grid w-[min(calc(100vw-2rem),280px)] gap-1 p-3">
-              <ListItem href="/creator" title="Create Ebook" icon={<Image src="/create-ebook-sticker-badge.webp" alt="" width={512} height={512} unoptimized className="size-4 shrink-0 object-contain" />}>
-                Open the Ebook Creator Studio.
-              </ListItem>
-            </ul>
-          </NavigationMenuContent>
-        </NavigationMenuItem>
       </NavigationMenuList>
     </NavigationMenu>
   );
