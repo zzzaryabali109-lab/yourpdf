@@ -132,7 +132,7 @@ async function extractPdfPages(file: File, mode: ImportMode): Promise<EbookPage[
     }
     thumbnailCanvas.width = 0;
     thumbnailCanvas.height = 0;
-    if (mode === "preserve") {
+    if (mode === "preserve" && !blocks.length) {
       const renderScale = Math.min(1.4, 1500 / Math.max(viewport.width, viewport.height));
       const renderViewport = sourcePage.getViewport({ scale: renderScale });
       const canvas = document.createElement("canvas");

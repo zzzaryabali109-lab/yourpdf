@@ -114,8 +114,19 @@ export function CreatorEditor({ projectId }: { projectId: string }) {
     void getProject(projectId).then((saved) => {
       if (!active) return;
       if (!saved || saved.expiresAt <= Date.now()) { setLoadingError("This guest project has expired or is no longer on this device."); setSaveState("error"); return; }
-      setProject(saved); projectRef.current = saved; setActivePageId(saved.pages[0]?.id ?? "");
-      setUploadFiles(saved.assets?.map((asset) => asset.src) ?? []); setUploadNames(saved.assets?.map((asset) => asset.name) ?? []);
+      const removedPageImages = new Set<string>();
+      const cleanedPages = saved.pages.map((item) => {
+        const isImportedPdfPage = /^Imported page \d+$/i.test(item.title);
+        const hasEditableText = item.elements.some((element) => element.type === "text");
+        if (!isImportedPdfPage || !hasEditableText || !item.backgroundImage) return item;
+        removedPageImages.add(item.backgroundImage);
+        return { ...item, thumbnailImage: item.thumbnailImage ?? item.backgroundImage, backgroundImage: undefined, backgroundAssetId: undefined };
+      });
+      const migrated = removedPageImages.size
+        ? { ...saved, pages: cleanedPages, assets: saved.assets?.filter((asset) => !removedPageImages.has(asset.src)) }
+        : saved;
+      setProject(migrated); projectRef.current = migrated; setActivePageId(migrated.pages[0]?.id ?? "");
+      setUploadFiles(migrated.assets?.map((asset) => asset.src) ?? []); setUploadNames(migrated.assets?.map((asset) => asset.name) ?? []);
       void listProjectVersions(projectId).then(setVersions).catch(() => setVersions([]));
       loadedRef.current = true; setSaveState("saved");
     }).catch((error) => { if (active) { setLoadingError(error instanceof Error ? error.message : "Could not open project storage."); setSaveState("error"); } });
